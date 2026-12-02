@@ -1,0 +1,31 @@
+# County ICT Hub frontend (PWA)
+
+Next.js 15 installable PWA for visitor check-in, check-out, registration and workstation selection. Branded for M@EVE Technologies.
+
+## What changed in this refactor
+- **Fixed** `app/api/hub/route.ts`: signature is now base64 (the Apps Script backend verifies base64, hex always failed); action allow-list, 8 KB body limit, safe handling of non-JSON upstream replies.
+- **Fixed** field names to match the backend (`full_name`, `phone_number`, ...) and read the `{ ok, data }` envelope.
+- Purposes and the 50 workstations now come from the backend `bootstrap` action instead of being hardcoded.
+- Full flows: PIN check-in with workstation grid, PIN check-out, Email OTP self-registration (PIN shown once), session-expiry handling, kiosk auto-reset.
+- PWA: `public/manifest.webmanifest`, `public/sw.js` (static assets + offline page; `/api/*` is never cached), icons generated from the M@EVE logo.
+- Rebranded to the logo palette (lime, green, cyan, blue) with Lexend + Figtree.
+
+## v1.1 additions
+- **Email verification** replaces SMS. Phone number is optional.
+- **Staff sign in** button in the header of the visitor screen (also `/admin`).
+- **Staff console at `/admin`:** sign in, live stats, who is present (with staff check-out), staff-assisted registration (shows the PIN once), recent visits, visitor search. Session lives in `sessionStorage` and is cleared on sign-out or expiry.
+- **Kiosk idle reset:** any screen other than home returns to home after 90 seconds without touch or typing.
+- Proxy now adds an opaque client key so the backend can throttle PIN guessing (needs backend v1.1.0; deploy the backend first).
+- Shared API helper in `lib/api.ts`.
+
+## Not included yet
+Workstation maintenance toggles in the console (backend action `setWorkstationStatus` is ready), CSV export, and a self-service PIN reset.
+
+Self-registration sends the verification code by email through the Apps Script account (see backend README for quotas); PIN check-in and staff-assisted registration work without it.
+
+## Run
+Node 20.9+: `npm install && npm run dev`. The service worker only registers in production builds (`npm run build && npm start`).
+Env vars (Vercel): `APPS_SCRIPT_URL`, `APPS_SCRIPT_API_SECRET`.
+
+## Security
+Never commit secrets or visitor data. Add rate limiting at the proxy before public launch (6-digit PINs are low entropy).
